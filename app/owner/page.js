@@ -7,6 +7,8 @@ import OwnerShell from '@/components/owner/OwnerShell';
 import OwnerOrders from '@/components/OwnerOrders';
 import OwnerMenu from '@/components/OwnerMenu';
 import OwnerAnalytics from '@/components/OwnerAnalytics';
+import MenuScan from '@/components/MenuScan';
+import { PageLoader } from '@/components/Loader';
 
 export default function OwnerPage() {
   const router = useRouter();
@@ -14,11 +16,19 @@ export default function OwnerPage() {
   const [tab, setTab] = useState('Orders');
   const newOrders = useNewOrders();
 
-  if (loading) return <p className="p-10 text-center text-muted">Loading…</p>;
+  if (loading) return <PageLoader />;
 
   return (
     <OwnerShell tab={tab} setTab={setTab} badge={newOrders} email={email} onSignOut={() => signOut(router, '/owner/login')}>
-      {tab === 'Orders' ? <OwnerOrders /> : tab === 'Analytics' ? <OwnerAnalytics /> : <OwnerMenu />}
+      {tab === 'Orders' ? (
+        <OwnerOrders />
+      ) : tab === 'Analytics' ? (
+        <OwnerAnalytics />
+      ) : tab === 'Scan Menu' ? (
+        <MenuScan onOpenMenu={() => setTab('Menu')} />
+      ) : (
+        <OwnerMenu />
+      )}
     </OwnerShell>
   );
 }

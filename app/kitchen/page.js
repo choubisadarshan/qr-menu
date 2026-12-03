@@ -9,6 +9,7 @@ import { initialRange, rangeBounds, rangeWord } from '@/lib/dateRange';
 import { PageHeader, SearchBox, Icon, ViewToggle, Pager } from '@/components/owner/ui';
 import { KitchenCard, KitchenList, HistoryList, HistoryGrid } from '@/components/kitchen/OrderViews';
 import { usePaged, readView, saveView } from '@/lib/usePaged';
+import { PageLoader } from '@/components/Loader';
 
 // Stat card with an icon tile (design reference). Three of them sit side by side, even on phones.
 const TONES = {
@@ -139,7 +140,7 @@ export default function KitchenPage() {
   const activePg = usePaged(activeShown, `a|${resetKey}`);
   const donePg = usePaged(doneShown, `d|${resetKey}`);
 
-  if (loading) return <p className="p-10 text-center text-muted">Loading…</p>;
+  if (loading) return <PageLoader />;
 
   const isKitchen = tab === 'Kitchen';
   const pg = isKitchen ? activePg : donePg;

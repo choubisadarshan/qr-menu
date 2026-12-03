@@ -11,6 +11,7 @@ export const TABS = [
   { id: 'Orders', icon: 'orders' },
   { id: 'Analytics', icon: 'analytics' },
   { id: 'Menu', icon: 'menu' },
+  { id: 'Scan Menu', icon: 'camera' },
 ];
 
 const readCollapsed = () => {

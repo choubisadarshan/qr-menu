@@ -9,6 +9,7 @@ import { isAddonCategory, goesWithIds } from '@/lib/addons';
 import OptionsEditor, { countGroups } from '@/components/OptionsEditor';
 import { useScrollLock } from '@/lib/useScrollLock';
 import { useDismiss } from '@/lib/useDismiss';
+import { InlineLoader } from '@/components/Loader';
 import { PageHeader, StatCard, SearchBox, Switch, Icon } from '@/components/owner/ui';
 
 const btn = 'rounded-lg px-4 py-1.5 text-sm font-semibold';
@@ -676,7 +677,7 @@ export default function OwnerMenu() {
       </div>
 
       {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
-      {loading && <p className="py-10 text-center text-muted">Loading menu…</p>}
+      {loading && <InlineLoader label="Loading menu" />}
       {!loading && items.length === 0 && !error && (
         <p className="rounded-2xl border border-dashed border-edge py-16 text-center text-muted">
           No dishes yet. Tap “Add item” to create the first one.

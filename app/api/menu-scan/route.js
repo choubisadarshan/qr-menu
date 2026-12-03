@@ -5,7 +5,11 @@ import { cleanItems } from '@/lib/menuScan';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const fail = (message, status = 400) => NextResponse.json({ error: message }, { status, headers: NO_STORE });
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const MODELS = [
+  process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+  'gemini-3.8-flash-lite',
+  'gemini-3.5-flash',
+];
 const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const MAX_BASE64 = 5_000_000; // ~3.7 MB photo. The screen shrinks photos first, so real ones are far smaller.
 
@@ -82,54 +86,64 @@ export async function POST(req) {
       ? body.categories.map((c) => String(c).slice(0, 60)).filter(Boolean).slice(0, 40)
       : [];
 
-    const ctrl = new AbortController();
+        const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 55_000);
     let res;
     try {
-      res = await fetch(
-        `https://googleapis.com{MODEL}:generateContent`,
-        {
-          method: 'POST',
-          signal: ctrl.signal,
-          headers: {
-            'content-type': 'application/json',
-            'x-goog-api-key': key,
-          },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: SYSTEM }],
+      for (const modelName of MODELS) {
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+          {
+            method: 'POST',
+            signal: ctrl.signal,
+            headers: {
+              'content-type': 'application/json',
+              'x-goog-api-key': key,
             },
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    inlineData: {
-                      mimeType: mediaType,
-                      data: image,
-                    },
-                  },
-                  {
-                    text: `Existing menu categories: ${categories.length ? categories.join(', ') : '(none yet)'}.\nRecord every dish on this menu photo.`,
-                  },
-                ],
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: SYSTEM }],
               },
-            ],
-            generationConfig: {
-              maxOutputTokens: 8000,
-              temperature: 0.1,
-              responseMimeType: 'application/json',
-              responseSchema: RESPONSE_SCHEMA,
-            },
-          }),
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      inlineData: {
+                        mimeType: mediaType,
+                        data: image,
+                      },
+                    },
+                    {
+                      text: `Existing menu categories: ${categories.length ? categories.join(', ') : '(none yet)'}.\nRecord every dish on this menu photo.`,
+                    },
+                  ],
+                },
+              ],
+              generationConfig: {
+                maxOutputTokens: 8000,
+                temperature: 0.1,
+                responseMimeType: 'application/json',
+                responseSchema: RESPONSE_SCHEMA,
+              },
+            }),
+          }
+        );
+
+        // If the model is temporarily busy (503) or rate-limited (429), try the next fallback model
+        if (res.status === 503 || res.status === 429) {
+          console.warn(`POST /api/menu-scan ${modelName} busy (${res.status}), trying fallback...`);
+          continue;
         }
-      );
+        break;
+      }
     } catch (e) {
       if (e?.name === 'AbortError') return fail('Reading this photo took too long. Try again, or use a smaller photo.', 504);
       throw e;
     } finally {
       clearTimeout(timer);
     }
+
 
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
